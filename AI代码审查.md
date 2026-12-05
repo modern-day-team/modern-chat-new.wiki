@@ -1,36 +1,42 @@
 # AI 代码审查
 
-## 链路
+## 工作流
 
-`.github/workflows/ai-review.yml` 在 PR `opened / reopened / ready_for_review / synchronize` 时运行：
+`.github/workflows/ai-review.yml` 在 PR `opened` / `reopened` / `ready_for_review` / `synchronize` 时触发。draft、Bot、fork PR 跳过。
 
-1. 检查 `AI_REVIEW_API_KEY` 是否存在；缺失则告警跳过。
-2. 用固定 commit 的 PR-Agent 审查 diff 并发布中文评论。
-3. `AI 审查门禁` 检查当前 head 上是否有未解决的 AI `Possible Issue` / `Security` / `Bug`。
-4. 通过后 `Auto Merge` 开启自动合并；PR 真正合并后删除 head 分支。
+- 使用 PR-Agent 社区版，固定到 v0.51.0 的 commit，避免 `@main` 漂移。
+- 默认模型：SenseNova 6.8 Flash，OpenAI 兼容端点 `https://token.sensenova.cn/v1`，`reasoning_effort=low`，超时 600s。
+- 可用仓库 Secret / Variables 覆盖：`AI_REVIEW_API_KEY`、`AI_REVIEW_API_BASE`、`AI_REVIEW_MODEL`。
+- 只做 review，不自动 describe、不自动 improve、不 approve、不 merge。
 
-## 当前模型
+## 审查清单
 
-- 端点：`https://token.sensenova.cn/v1`
-- 模型：`openai/sensenova-6.8-flash`
-- 推理力度：`reasoning_effort=low`
-- 上下文上限：`custom_model_max_tokens=128000`
-- 超时：`ai_timeout=600`
+审查重点写在 `.pr_agent.toml`，引用 `docs/代码审查技能.md`：
 
-可用仓库变量 `AI_REVIEW_API_BASE` / `AI_REVIEW_MODEL` 覆盖端点与模型。密钥只存放在 GitHub Actions Secret `AI_REVIEW_API_KEY`，禁止写入仓库。
+1. 安全：凭据、私钥、`.env`、token 不得入库；服务端日志不得记录密码 / 令牌 / 消息正文。
+2. 契约：REST / WS 变更必须同步规格、`proto.ts` 与 `contracts/`。
+3. 文档：功能、配置、用户可见变更必须同 PR 更新 docs 与 CHANGELOG。
+4. 前端：禁止 `v-html`、消息图片禁 `loading="lazy"`、颜色 / 动效走令牌。
+5. 错误：客户端错误统一中文，不回显底层英文。
+6. 迁移：版本递增即可，0028–0030 为历史断号，不补占位。
+7. 代码质量：边界、错误处理、并发 / 竞态、资源泄漏、幂等、测试覆盖。
 
-## 审查技能
+## 门禁
 
-`.pr_agent.toml` 的 `extra_instructions` 固化了代码审查技能清单，详见仓库 `docs/代码审查技能.md`：
+AI 审查门禁检查未解决、未过期且由 `github-actions[bot]` 发布在 head commit 上的评论，命中 `Possible Issue` / `Security` / `Bug` 时判失败，阻断自动合并。
 
-- 安全审计：注入、SSRF、路径遍历、凭据泄漏、权限绕过、供应链。
-- 正确性：空值、边界、错误处理、并发、资源泄漏。
-- 契约：REST/WS、数据库迁移、文档与金样本同步。
-- 测试：失败路径、边界与并发覆盖。
+> 未配置 `AI_REVIEW_API_KEY` 时 fail-closed：review job 直接失败，不会开启自动合并。
 
-## 门禁语义
+## 自动合并
 
-- AI 发现明确 bug：PR-Agent job 失败，阻断合并。
-- 普通建议不会直接阻断；规则集已关闭 `required_review_thread_resolution`。
-- AI 不会手动 approve 或 merge，合并由 GitHub Actions 自动合并策略完成。
-- 若模型不可用，可将变量切到可用模型；模型选择是运维配置，不改变仓库代码。
+`Auto Merge` job 依赖 review 成功，调用：
+
+```bash
+gh pr merge --auto --squash
+```
+
+PR 真正进入 `MERGED` 后删除同仓库 head 分支；`delete-merged-branch.yml` 是兜底。AI 不手动 approve / merge，回滚也走 revert 分支 + PR。
+
+## 本地自检建议
+
+提 PR 前先跑 [[测试指南]] 中的全部检查，避免把本可本地发现的问题交给 AI 审查。
