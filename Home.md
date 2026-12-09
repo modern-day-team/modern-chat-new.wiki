@@ -6,8 +6,9 @@ ModernChat 是**前后端分离、插件优先**的网页聊天平台。仓库 `
 
 ## 当前状态
 
-- 最新正式版本：**0.13.0**（2026-12-05）。
+- 最新正式版本：**0.13.1**（2026-12-06）。
 - 产品基线：账号、好友、单聊 / 群聊、文本 / 图片 / 语音 / 视频消息、文件存储、插件运行时、站长后台。
+- 近期基线：RESTful 资源端点与规范；视频自绘播放器、图片灯箱缩放、文件 blob 下载；`api/admin` 按职责拆包；鉴权 / 插件列表 / 会话写库 / 后台计数四项性能优化。
 - 工程基线：`main` 受保护；短生命周期分支 + PR；PR-Agent 门禁与 CI 全绿后自动 Squash 合并。
 - 跨端契约真源：`contracts/ws-frames.json`、`contracts/rest-samples.json`；desktop / mobile 持副本并用 SHA256 指纹接入各自 CI。
 
@@ -38,7 +39,7 @@ ModernChat 是**前后端分离、插件优先**的网页聊天平台。仓库 `
 ## 关键约定
 
 1. `main` 是唯一交付分支，禁止直接 push。
-2. REST / WS 改动必须同步 `docs/后端需求规格.md`、`web/src/types/proto.ts` 与 `contracts/` 金样本。
+2. REST / WS 改动必须同步 `docs/backend/后端需求规格.md`、`web/src/types/proto.ts` 与 `contracts/` 金样本。
 3. 功能、配置、用户可见变更必须在同一 PR 内更新 `docs/` 与 `CHANGELOG.md [未发布]`。
 4. 服务端日志永不记录密码、令牌、消息正文；登录失败只记用户名与 IP。
 5. 前端颜色、圆角、动效一律走 `--td-*` / `--mc-*` 令牌；消息正文禁用 `v-html`。
@@ -48,4 +49,4 @@ ModernChat 是**前后端分离、插件优先**的网页聊天平台。仓库 `
 
 - 主仓库：https://github.com/modern-day-team/modern-chat-new
 - Wiki 源：https://github.com/modern-day-team/modern-chat-new.wiki.git
-- 官网：https://newchat.modern-chat.top
+- 官网：`https://<你的域名>`（自行部署后替换；本 wiki 公开可见，勿写真实部署地址）
