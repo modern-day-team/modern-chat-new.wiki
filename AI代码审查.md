@@ -41,7 +41,7 @@ Gatekeeper 的 `--ci` 退出码即门禁信号：
 gh pr merge --auto --squash
 ```
 
-PR 真正进入 `MERGED` 后删除同仓库 head 分支；`delete-merged-branch.yml` 是兜底。AI 不手动 approve / merge，回滚也走 revert 分支 + PR。
+head 分支清理由 `delete-merged-branch.yml` 在 `AI PR Review` 完成后执行（`workflow_run`），并每 6 小时定时兜底；Auto Merge 只负责开启自动合并后立即退出。AI 不手动 approve / merge，回滚也走 revert 分支 + PR。
 
 ## 本地自检建议
 
