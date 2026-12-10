@@ -4,10 +4,10 @@
 
 `.github/workflows/ai-review.yml` 在 PR `opened` / `reopened` / `ready_for_review` / `synchronize` 时触发。draft、Bot、fork PR 跳过。
 
-- 从 CNB 私有 PyPI 索引固定安装 `gatekeeper==0.4.0`。
+- 从 CNB 私有 PyPI 索引固定安装 `gatekeeper==0.4.1`。
 - 执行 `gatekeeper review --ci --json`：拉取 diff → 中文审查 → 幂等回贴评论 → 输出覆盖度与降级原因。
 - 凭据：仓库 Secret `GATEKEEPER_ACCESS_KEY`（同时作为模型 key），平台令牌用 `GITHUB_TOKEN`。
-- Gatekeeper 不修改代码、不 approve、不 merge，只给门禁信号。0.4.0 增加 OSV 依赖扫描、风险分级与 `.gatekeeper.yml` policy；默认仍为 critical 阻断。
+- Gatekeeper 不修改代码、不 approve、不 merge，只给门禁信号。0.4.1 默认把 warning 纳入审批；仓库用 `.gatekeeper.yml` 显式保持 critical-only。
 
 ## 审查清单
 
