@@ -4,14 +4,14 @@
 
 `.github/workflows/ai-review.yml` 在 PR `opened` / `reopened` / `ready_for_review` / `synchronize` 时触发。draft、Bot、fork PR 跳过。
 
-- 使用 PR-Agent 社区版，固定到 v0.51.0 的 commit，避免 `@main` 漂移。
-- 默认模型：SenseNova 6.8 Flash，OpenAI 兼容端点 `https://token.sensenova.cn/v1`，`reasoning_effort=low`，超时 600s。
-- 可用仓库 Secret / Variables 覆盖：`AI_REVIEW_API_KEY`、`AI_REVIEW_API_BASE`、`AI_REVIEW_MODEL`。
-- 只做 review，不自动 describe、不自动 improve、不 approve、不 merge。
+- 从 CNB 私有 PyPI 索引固定安装 `gatekeeper==0.2.0`。
+- 执行 `gatekeeper review --ci --json`：拉取 diff → 中文审查 → 幂等回贴评论 → 输出覆盖度与降级原因。
+- 凭据：仓库 Secret `GATEKEEPER_ACCESS_KEY`（同时作为模型 key），平台令牌用 `GITHUB_TOKEN`。
+- Gatekeeper 不修改代码、不 approve、不 merge，只给门禁信号。
 
 ## 审查清单
 
-审查重点写在 `.pr_agent.toml`，引用 `docs/代码审查技能.md`：
+审查规则放在主仓库 `docs/collaboration/代码审查技能.md`，工作流用 `GATEKEEPER_RULE_FILES` 从**基线分支**读取；改规则只改该文件，无需改工作流。
 
 1. 安全：凭据、私钥、`.env`、token 不得入库；服务端日志不得记录密码 / 令牌 / 消息正文。
 2. 契约：REST / WS 变更必须同步规格、`proto.ts` 与 `contracts/`。
@@ -23,9 +23,15 @@
 
 ## 门禁
 
-AI 审查门禁检查未解决、未过期且由 `github-actions[bot]` 发布在 head commit 上的评论，命中 `Possible Issue` / `Security` / `Bug` 时判失败，阻断自动合并。
+Gatekeeper 的 `--ci` 退出码即门禁信号：
 
-> 未配置 `AI_REVIEW_API_KEY` 时 fail-closed：review job 直接失败，不会开启自动合并。
+- `0`：审查完成且无 critical；执行异常按降级策略放行，但评论与 JSON 会标记。
+- `1`：存在 critical 问题，job 失败并阻断自动合并。
+- `3`：`GATEKEEPER_ACCESS_KEY` 缺失或无效，阻止自动合并。
+
+不再保留 PR-Agent 时代的评论抓取脚本；critical 判定只有一套口径。
+
+> 未配置 `GATEKEEPER_ACCESS_KEY` 时 fail-closed：review job 直接失败，不会开启自动合并。
 
 ## 自动合并
 
